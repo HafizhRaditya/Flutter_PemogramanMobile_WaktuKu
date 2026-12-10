@@ -1,79 +1,83 @@
+import 'dart:math';
+
 import '../model/task.dart';
 import 'waktuku_database.dart';
 
-/// DAO (Data Access Object): kumpulan perintah SQL untuk tabel `tasks`.
+/// DAO (Data Access Object): kumpulan perintah untuk kotak `tasks`.
 ///
 /// Polanya sama dengan versi Kotlin:
 ///   - fungsi MEMBACA mengembalikan `Stream`, jadi terus mengirim data baru;
-///   - fungsi MENGUBAH mengembalikan `Future`, lalu memanggil
-///     `beriTahuPerubahan()` supaya semua Stream membaca ulang.
+///   - fungsi MENGUBAH mengembalikan `Future`.
 class TaskDao {
   const TaskDao(this._database);
 
   final WaktuKuDatabase _database;
 
   /// Semua tugas, diurutkan:
-  ///   1. `is_done ASC`     -> yang belum selesai di atas
-  ///   2. `due_at IS NULL`  -> yang PUNYA tenggat lebih dulu (0 sebelum 1)
-  ///   3. `due_at ASC`      -> tenggat terdekat paling atas
-  ///   4. `created_at DESC` -> tanpa tenggat: yang terbaru di atas
+  ///   1. yang belum selesai di atas
+  ///   2. yang PUNYA tenggat lebih dulu
+  ///   3. tenggat terdekat paling atas
+  ///   4. tanpa tenggat: yang terbaru di atas
   ///
-  /// `priority` tidak dipakai mengurutkan karena tersimpan sebagai teks,
-  /// sehingga urutannya akan mengikuti abjad, bukan tingkat kepentingan.
+  /// Hive tidak punya ORDER BY seperti SQL, jadi pengurutan ditulis di Dart.
   Stream<List<Task>> observeAll() {
-    return _database.amati(() async {
-      final db = await _database.database;
-      final baris = await db.query(
-        'tasks',
-        orderBy: 'is_done ASC, due_at IS NULL, due_at ASC, created_at DESC',
-      );
-      return baris.map(Task.fromMap).toList();
+    return _database.amati(_database.tasks, () {
+      return _database.tasks.values.toList()..sort(_urutan);
     });
+  }
+
+  /// Aturan urutan di atas. Hasil negatif = [a] di atas, positif = [b] di atas.
+  static int _urutan(Task a, Task b) {
+    if (a.isDone != b.isDone) return a.isDone ? 1 : -1;
+
+    final tenggatA = a.dueAt;
+    final tenggatB = b.dueAt;
+    if (tenggatA != null && tenggatB != null && tenggatA != tenggatB) {
+      return tenggatA.compareTo(tenggatB);
+    }
+    if (tenggatA == null && tenggatB != null) return 1;
+    if (tenggatA != null && tenggatB == null) return -1;
+
+    return b.createdAt.compareTo(a.createdAt);
   }
 
   /// Memantau satu tugas. Mengirim null bila tugasnya tidak ada atau dihapus.
   Stream<Task?> observeById(int id) {
-    return _database.amati(() async {
-      final db = await _database.database;
-      final baris = await db.query('tasks', where: 'id = ?', whereArgs: [id]);
-      return baris.isEmpty ? null : Task.fromMap(baris.first);
-    });
+    return _database.amati(_database.tasks, () => _database.tasks.get(id));
   }
 
-  /// Menambah tugas baru, atau mengubah tugas yang sudah ada. Mengembalikan id.
-  ///
-  /// JANGAN disederhanakan menjadi insert dengan `ConflictAlgorithm.replace`.
-  /// REPLACE di SQLite berarti HAPUS baris lama lalu tambah baris baru, dan
-  /// penghapusan itu memicu ON DELETE CASCADE: mengubah judul tugas akan
-  /// menghapus seluruh riwayat sesinya.
+  /// Menambah tugas baru, atau menimpa tugas lama dengan id yang sama.
+  /// Mengembalikan id-nya.
   Future<int> upsert(Task task) async {
-    final db = await _database.database;
-    var id = task.id;
-    if (id == Task.idBaru) {
-      id = await db.insert('tasks', task.toMap());
-    } else {
-      await db.update('tasks', task.toMap(), where: 'id = ?', whereArgs: [id]);
+    final kotak = _database.tasks;
+    if (task.id != Task.idBaru) {
+      await kotak.put(task.id, task);
+      return task.id;
     }
-    _database.beriTahuPerubahan();
+    // Tugas baru diberi nomor: nomor terbesar yang ada ditambah satu. Nomor
+    // itu dipakai sebagai kunci di kotak sekaligus disimpan sebagai id di
+    // dalam objeknya, supaya layar tahu tugas mana yang diketuk.
+    final id = kotak.keys.cast<int>().fold(0, max) + 1;
+    await kotak.put(id, task.copyWith(id: id));
     return id;
   }
 
-  /// Mengubah status centang tanpa menulis ulang kolom lainnya.
+  /// Mengubah status centang tugas.
   Future<void> updateDoneStatus(int id, {required bool isDone}) async {
-    final db = await _database.database;
-    await db.update(
-      'tasks',
-      {'is_done': isDone ? 1 : 0},
-      where: 'id = ?',
-      whereArgs: [id],
-    );
-    _database.beriTahuPerubahan();
+    final task = _database.tasks.get(id);
+    if (task == null) return;
+    await _database.tasks.put(id, task.copyWith(isDone: isDone));
   }
 
-  /// Menghapus tugas. Riwayat sesinya ikut terhapus oleh ON DELETE CASCADE.
+  /// Menghapus tugas BESERTA riwayat sesinya.
+  ///
+  /// Di SQL ini dikerjakan otomatis oleh ON DELETE CASCADE. Hive tidak punya
+  /// aturan seperti itu, jadi sesinya dihapus sendiri lebih dulu. Tanpa
+  /// langkah ini, sesi milik tugas yang sudah tidak ada tertinggal di kotak.
   Future<void> delete(int id) async {
-    final db = await _database.database;
-    await db.delete('tasks', where: 'id = ?', whereArgs: [id]);
-    _database.beriTahuPerubahan();
+    final sesi = _database.sessions;
+    final kunciSesi = sesi.keys.where((kunci) => sesi.get(kunci)?.taskId == id);
+    await sesi.deleteAll(kunciSesi.toList());
+    await _database.tasks.delete(id);
   }
 }

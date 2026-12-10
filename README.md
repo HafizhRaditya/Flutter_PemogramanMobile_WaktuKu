@@ -12,12 +12,23 @@ Proyek ini adalah versi Flutter dari WaktuKu yang sebelumnya dibuat dengan Kotli
 | **Fokus** | Timer Pomodoro 25 / 5 / 15 menit dengan Mulai, Jeda, Lanjut, dan Hentikan. Setelah 4 sesi fokus ada istirahat panjang |
 | **Detail Tugas** | Ubah judul, catatan, prioritas, tenggat, dan target sesi (1 sampai 12), riwayat sesi, hapus dengan konfirmasi |
 
-Tema terang dan gelap mengikuti pengaturan HP. Semua data tersimpan di SQLite pada HP, tanpa internet.
+Tema terang dan gelap mengikuti pengaturan HP. Semua data tersimpan di HP dengan **Hive**, tanpa internet.
+
+## Pembagian tugas
+
+| Anggota | NIM | Bagian | Berkas |
+|---|---|---|---|
+| Hafizh Naufal Raditya | H1D024061 | Tampilan Beranda & Detail, komponen, tema | `ui/screens/home_screen.dart`, `ui/screens/task_detail_screen.dart`, `ui/components/`, `ui/theme/`, `ui/format_tanggal.dart` |
+| Biladi Amna | H1D024074 | Logika tugas (ViewModel) | `ui/viewmodel/task_view_model.dart`, `ui/viewmodel/task_detail_view_model.dart`, `test/task_view_model_test.dart`, `test/task_detail_view_model_test.dart` |
+| Muhammad Abu Umar | H1D024084 | Model & database Hive | `model/`, `data/`, `test/database_test.dart` |
+| Afkar Aufaa Farros | H1D024085 | Navigasi, pemasangan aplikasi, dan fitur timer Fokus | `main.dart`, `ui/waktuku_app.dart`, `ui/navigation/main_shell.dart`, `ui/screens/timer_screen.dart`, `ui/viewmodel/pomodoro_view_model.dart`, `test/pomodoro_view_model_test.dart` |
+
+`test/widget_test.dart` menguji alur seluruh layar dan dipegang bersama.
 
 ## Arsitektur: MVVM
 
 ```
-View (screens, components)  ->  ViewModel  ->  Repository  ->  DAO  ->  SQLite
+View (screens, components)  ->  ViewModel  ->  Repository  ->  DAO  ->  Hive  
         ^                                                                  |
         +------- Stream + notifyListeners(): perubahan data naik ----------+
 ```
@@ -29,10 +40,11 @@ Aksi pengguna turun lewat pemanggilan fungsi, sedangkan data naik lewat `Stream`
 | Flutter (`lib/`) | Kotlin | Isi |
 |---|---|---|
 | `main.dart` | `MainActivity.kt`, `WaktuKuApplication.kt` | Titik masuk dan mode demo |
-| `model/task.dart` | `Task.kt`, `TaskConverters.kt` | Tugas, prioritas, dan konversi ke baris database |
+| `model/task.dart` | `Task.kt` | Tugas dan prioritas |
 | `model/pomodoro_session.dart` | `PomodoroSession.kt` | Satu sesi fokus |
-| `data/waktuku_database.dart` | `WaktuKuDatabase.kt` | Membuka database, membuat tabel, dan `amati()` (pengganti `Flow`) |
-| `data/task_dao.dart`, `pomodoro_dao.dart` | `TaskDao.kt`, `PomodoroDao.kt` | Perintah SQL |
+| `model/task_adapter.dart`, `pomodoro_session_adapter.dart` | `TaskConverters.kt` | TypeAdapter: cara Hive menyimpan dan membaca objek |
+| `data/waktuku_database.dart` | `WaktuKuDatabase.kt` | Mendaftarkan adapter, membuka kotak Hive, dan `amati()` (pengganti `Flow`) |
+| `data/task_dao.dart`, `pomodoro_dao.dart` | `TaskDao.kt`, `PomodoroDao.kt` | Perintah baca/tulis ke kotak Hive |
 | `data/task_repository.dart`, `pomodoro_repository.dart` | `TaskRepository.kt`, `PomodoroRepository.kt` | Interface dan implementasi luring |
 | `data/app_container.dart` | `AppContainer.kt` | Dependency Injection manual |
 | `ui/waktuku_app.dart` | `WaktuKuTheme` di `MainActivity.kt`, pembuatan ViewModel di `WaktuKuNavHost.kt` | Memasang ViewModel, tema, dan bahasa |
@@ -49,7 +61,7 @@ Aksi pengguna turun lewat pemanggilan fungsi, sedangkan data naik lewat `Stream`
 |---|---|
 | `@Composable` | `StatelessWidget` / `StatefulWidget` |
 | `StateFlow` + `collectAsStateWithLifecycle()` | `ChangeNotifier` + `context.watch()` (Provider) |
-| `Flow` dari Room | `Stream` dari `WaktuKuDatabase.amati()` |
+| `Flow` dari Room | `Stream` dari `WaktuKuDatabase.amati()` (memakai `box.watch()`) |
 | `suspend fun` | `Future` + `async` / `await` |
 | `sealed interface` + `when` | `sealed class` + `switch` |
 | `data class` + `copy()` | class dengan properti `final` + `copyWith()` yang ditulis sendiri |
@@ -57,14 +69,27 @@ Aksi pengguna turun lewat pemanggilan fungsi, sedangkan data naik lewat `Stream`
 | `LazyColumn` + `key` | `ListView.separated` + `ValueKey` |
 | Type-Safe Navigation (`TaskDetailRoute`) | parameter bertipe saat memanggil `Navigator.push` |
 | `viewModelScope` (berhenti otomatis) | `dispose()` (ditulis sendiri) |
-| Room (`@Entity`, `@Dao`) | sqflite (SQL, `fromMap` / `toMap`) |
+| Room (`@Entity`, `@Dao`, tabel SQL) | Hive (kotak / box, `TypeAdapter`) |
+| `@TypeConverter` | `TypeAdapter` (`read` dan `write`) |
 
-## Yang tidak bisa disalin begitu saja dari Kotlin
+## Database: Room (Kotlin) ke Hive (Flutter)
 
-1. **Foreign key mati secara bawaan di SQLite.** Room menyalakannya otomatis, sedangkan di sqflite harus ditulis `PRAGMA foreign_keys = ON`. Tanpa itu, riwayat sesi tertinggal saat tugasnya dihapus.
-2. **`@Upsert` tidak boleh diganti `ConflictAlgorithm.replace`.** REPLACE menghapus baris lama dulu. Akibatnya, mengubah judul tugas ikut menghapus seluruh riwayat sesinya lewat `ON DELETE CASCADE`. Karena itu `TaskDao.upsert` memilih antara `insert` dan `update`.
-3. **Snackbar yang punya tombol aksi tidak hilang sendiri.** Di Flutter perlu `persist: false`. Di Compose masalahnya sama dan diatasi dengan `SnackbarDuration.Long`.
-4. **sqflite tidak punya `Flow`.** `amati()` menjalankan ulang query setiap kali DAO mengubah data.
+Hive menyimpan data di **kotak** (box), mirip map: setiap isi punya kunci dan nilai. Tidak ada tabel dan tidak ada SQL. Polanya sama dengan CPMK03: TypeAdapter ditulis sendiri, `Hive.initFlutter()` dan `openBox` dipanggil di `main()`.
+
+| Kebutuhan | Room (Kotlin) | Hive (Flutter) |
+|---|---|---|
+| Tempat data | Tabel `tasks` dan `pomodoro_sessions` | Kotak `tasks` dan `pomodoro_sessions` |
+| Menyimpan objek | Anotasi `@Entity` | `TaskAdapter` dan `PomodoroSessionAdapter` (urutan `read` = urutan `write`) |
+| Layar ter-update sendiri | `Flow` | `box.watch()` di dalam `amati()` |
+| Urutan daftar | `ORDER BY` di SQL | Fungsi `_urutan` di `TaskDao` |
+| Tugas dihapus, sesinya ikut terhapus | `ON DELETE CASCADE` | `TaskDao.delete()` menghapus sesinya lebih dulu |
+| Sesi harus punya tugas | Foreign key | `PomodoroDao.insert()` menolak sesi bila tugasnya tidak ada |
+| Id tugas baru | `autoGenerate` | Nomor terbesar + 1, dipakai sebagai kunci kotak |
+| Simpan sesi + naikkan progres | `@Transaction` | Dua penulisan berurutan (Hive tidak punya transaksi antar-kotak) |
+
+Karena ViewModel hanya mengenal Repository (interface), penggantian database ini tidak mengubah satu baris pun di layar maupun ViewModel.
+
+**Hal lain yang perlu diperhatikan:** Snackbar yang punya tombol aksi tidak hilang sendiri di Flutter, jadi `persist: false` wajib ditulis. Tanpa itu, tugas yang dihapus hanya tersembunyi dan tidak pernah benar-benar terhapus.
 
 ## Perbedaan dari versi Kotlin
 
@@ -75,7 +100,7 @@ Aksi pengguna turun lewat pemanggilan fungsi, sedangkan data naik lewat `Stream`
 | Setelah menyimpan atau menghapus di Detail | Layar menunggu hasil `Future<bool>`, bukan mengamati state `selesai` |
 | Pindah tab saat Snackbar masih tampil | Tugas dihapus setelah waktu Snackbar habis (di Kotlin langsung dihapus) |
 | Mode demo | Lewat perintah `--dart-define`, bukan mengubah konstanta di kode |
-| Migration 1 ke 2 | Tidak ada. Aplikasi ini baru dan langsung memakai struktur versi 2, jadi tidak ada data lama yang perlu dipindahkan |
+| Database | Hive, bukan Room. Migration 1 ke 2 tidak diperlukan karena aplikasi ini baru |
 | Query rekap statistik dan hapus semua yang selesai | Tidak dibawa, karena di versi Kotlin juga belum dipakai layar mana pun |
 | Id aplikasi | `com.kelompok.waktuku_flutter`, jadi bisa dipasang bersama versi Kotlin. Datanya terpisah |
 
@@ -101,18 +126,16 @@ flutter analyze
 flutter test
 ```
 
-Ada **53 test**:
+Ada **54 test**:
 
 | Berkas | Jumlah | Yang diuji |
 |---|---|---|
-| `database_test.dart` | 9 | SQLite sungguhan: urutan, pembaruan otomatis, CASCADE, riwayat tetap ada setelah tugas diubah, data tetap ada setelah database dibuka ulang |
+| `database_test.dart` | 10 | Hive sungguhan di folder sementara: semua isi tersimpan, urutan, pembaruan otomatis, hapus berantai, sesi tanpa tugas ditolak, data tetap ada setelah kotak dibuka ulang |
 | `pomodoro_view_model_test.dart` | 16 | Ketepatan timer dengan jam palsu, jeda, siklus 4 sesi, pencatatan sesi, ganti dan hapus tugas |
 | `task_view_model_test.dart` | 8 | Loading / Error, filter, tambah, hapus, dan Urungkan |
 | `task_detail_view_model_test.dart` | 8 | Validasi formulir, simpan, hapus, batas target sesi |
 | `widget_test.dart` | 12 | Alur pengguna di ketiga layar, ditambah pemeriksaan tampilan di HP kecil dengan huruf besar dan saat HP dimiringkan |
 
-Test database memakai SQLite bawaan sistem operasi (di Windows `winsqlite3.dll`, diatur di bagian `hooks` pada `pubspec.yaml`).
-
 ## Teknologi
 
-Flutter 3.47, Dart 3.13, `provider`, `sqflite`, `path`, `intl`, dan `flutter_localizations`. Khusus pengujian: `sqflite_common_ffi`.
+Flutter 3.47, Dart 3.13, `provider`, `hive`, `hive_flutter`, `intl`, dan `flutter_localizations`.

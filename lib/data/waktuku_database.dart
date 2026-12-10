@@ -1,110 +1,57 @@
-import 'dart:async';
+import 'package:hive/hive.dart';
 
-import 'package:path/path.dart';
-import 'package:sqflite/sqflite.dart';
+import '../model/pomodoro_session.dart';
+import '../model/pomodoro_session_adapter.dart';
+import '../model/task.dart';
+import '../model/task_adapter.dart';
 
-/// Pintu utama database SQLite. Perannya sama dengan kelas RoomDatabase di
-/// versi Kotlin.
+/// Pintu utama penyimpanan Hive: mendaftarkan adapter dan membuka kotak.
 ///
-/// Ada dua hal yang di Room sudah otomatis, tetapi di sqflite harus ditulis
-/// sendiri:
-///   1. Menyalakan foreign key (lihat [_aturKoneksi]).
-///   2. Memberi tahu layar saat data berubah (lihat [amati]).
+/// Hive menyimpan data di "kotak" (box), mirip map: setiap isi punya kunci
+/// (key) dan nilai. WaktuKu memakai dua kotak, `tasks` dan `pomodoro_sessions`.
 class WaktuKuDatabase {
-  /// Kedua parameter ini hanya diisi saat pengujian, supaya test memakai
-  /// berkas database sementara di laptop.
-  WaktuKuDatabase({this._factory, this._lokasi});
+  WaktuKuDatabase._(this.tasks, this.sessions);
 
-  static const String namaBerkas = 'waktuku.db';
-  static const int versi = 1;
+  static const String kotakTugas = 'tasks';
+  static const String kotakSesi = 'pomodoro_sessions';
 
-  final DatabaseFactory? _factory;
-  final String? _lokasi;
+  /// Kunci = id tugas, nilai = Task.
+  final Box<Task> tasks;
 
-  /// `late final` membuat database baru dibuka saat PERTAMA KALI dipakai, dan
-  /// hanya sekali. Membuka koneksi itu mahal, jadi semua DAO memakai koneksi
-  /// yang sama. Kalau gagal dibuka, kesalahannya sampai ke layar sebagai pesan
-  /// error, bukan aplikasi yang gagal menyala.
-  late final Future<Database> database = _buka();
+  /// Kunci = nomor urut sesi, nilai = PomodoroSession.
+  final Box<PomodoroSession> sessions;
 
-  final StreamController<void> _perubahan = StreamController<void>.broadcast();
-
-  Future<Database> _buka() async {
-    final factory = _factory ?? databaseFactory;
-    final lokasi =
-        _lokasi ?? join(await factory.getDatabasesPath(), namaBerkas);
-    return factory.openDatabase(
-      lokasi,
-      options: OpenDatabaseOptions(
-        version: versi,
-        onConfigure: _aturKoneksi,
-        onCreate: _buatTabel,
-      ),
+  /// Dipanggil SEKALI di main(), setelah `Hive.initFlutter()`.
+  ///
+  /// Adapter wajib didaftarkan SEBELUM kotak dibuka. Kalau tidak, Hive tidak
+  /// tahu cara membaca Task dan aplikasi error saat dibuka.
+  static Future<WaktuKuDatabase> buka() async {
+    if (!Hive.isAdapterRegistered(1)) Hive.registerAdapter(TaskAdapter());
+    if (!Hive.isAdapterRegistered(2)) {
+      Hive.registerAdapter(PomodoroSessionAdapter());
+    }
+    return WaktuKuDatabase._(
+      await Hive.openBox<Task>(kotakTugas),
+      await Hive.openBox<PomodoroSession>(kotakSesi),
     );
   }
 
-  /// SQLite mematikan foreign key secara bawaan. Tanpa baris ini, ON DELETE
-  /// CASCADE diabaikan diam-diam: tugas terhapus, tetapi riwayat sesinya
-  /// tertinggal tanpa pemilik. Room menyalakannya otomatis, sqflite tidak.
-  static Future<void> _aturKoneksi(Database db) async {
-    await db.execute('PRAGMA foreign_keys = ON');
-  }
-
-  /// Strukturnya sama dengan database versi 2 di WaktuKu Kotlin.
-  static Future<void> _buatTabel(Database db, int versi) async {
-    await db.execute('''
-      CREATE TABLE tasks (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        title TEXT NOT NULL,
-        notes TEXT NOT NULL,
-        due_at INTEGER,
-        priority TEXT NOT NULL,
-        is_done INTEGER NOT NULL,
-        estimated_pomodoros INTEGER NOT NULL,
-        completed_pomodoros INTEGER NOT NULL,
-        created_at INTEGER NOT NULL
-      )
-    ''');
-    await db.execute('''
-      CREATE TABLE pomodoro_sessions (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        task_id INTEGER NOT NULL,
-        started_at INTEGER NOT NULL,
-        duration_minutes INTEGER NOT NULL,
-        is_completed INTEGER NOT NULL,
-        FOREIGN KEY (task_id) REFERENCES tasks (id) ON DELETE CASCADE
-      )
-    ''');
-    // Tanpa indeks, setiap menghapus tugas SQLite harus memeriksa seluruh
-    // tabel sesi satu per satu.
-    await db.execute('''
-      CREATE INDEX index_pomodoro_sessions_task_id
-      ON pomodoro_sessions (task_id)
-    ''');
-  }
-
-  /// Dipanggil DAO setiap selesai mengubah data.
-  void beriTahuPerubahan() => _perubahan.add(null);
-
-  /// Menjalankan [query] sekarang, lalu mengulanginya setiap kali data berubah.
+  /// Menjalankan [baca] sekarang, lalu mengulanginya setiap kali isi [kotak]
+  /// berubah. Ini pengganti `Flow` milik Room.
   ///
-  /// Ini pengganti `Flow` milik Room. Berkat fungsi ini layar ter-update
+  /// `box.watch()` adalah Stream bawaan Hive yang mengirim kabar setiap kali
+  /// ada data ditambah, diubah, atau dihapus. Berkat itu layar ter-update
   /// sendiri tanpa kode refresh.
-  ///
-  /// Isyarat pertama dan pendaftaran ke [_perubahan] dilakukan dalam satu
-  /// langkah, jadi perubahan yang terjadi saat query pertama masih berjalan
-  /// tidak terlewat. `asyncMap` menjalankan query satu per satu secara
-  /// berurutan, jadi hasil lama tidak mungkin menimpa hasil baru.
-  Stream<T> amati<T>(Future<T> Function() query) {
-    return Stream<void>.multi((pengamat) {
-      pengamat.add(null);
-      final langganan = _perubahan.stream.listen(pengamat.add);
+  Stream<T> amati<T>(Box<Object?> kotak, T Function() baca) {
+    return Stream<T>.multi((pengamat) {
+      pengamat.add(baca());
+      final langganan = kotak.watch().listen((_) => pengamat.add(baca()));
       pengamat.onCancel = langganan.cancel;
-    }).asyncMap((_) => query());
+    });
   }
 
   Future<void> tutup() async {
-    await _perubahan.close();
-    await (await database).close();
+    await tasks.close();
+    await sessions.close();
   }
 }

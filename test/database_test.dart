@@ -1,43 +1,38 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:path/path.dart';
-import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:hive/hive.dart';
 import 'package:waktuku_flutter/data/pomodoro_dao.dart';
 import 'package:waktuku_flutter/data/pomodoro_repository.dart';
 import 'package:waktuku_flutter/data/task_dao.dart';
 import 'package:waktuku_flutter/data/waktuku_database.dart';
 import 'package:waktuku_flutter/model/task.dart';
 
-// Test ini memakai SQLite SUNGGUHAN di laptop (bukan versi palsu), karena yang
-// diperiksa adalah perilaku database: foreign key, transaksi, dan urutan.
+// Test ini memakai Hive SUNGGUHAN, disimpan di folder sementara di laptop.
+// Yang diperiksa: urutan, pembaruan otomatis, hapus berantai, dan data yang
+// tetap ada setelah aplikasi ditutup.
 void main() {
   late Directory folder;
-  late String lokasi;
   late WaktuKuDatabase database;
   late TaskDao taskDao;
   late PomodoroDao pomodoroDao;
   late OfflinePomodoroRepository pomodoroRepository;
 
-  void buka() {
-    database = WaktuKuDatabase(
-      factory: databaseFactoryFfiNoIsolate,
-      lokasi: lokasi,
-    );
+  Future<void> buka() async {
+    database = await WaktuKuDatabase.buka();
     taskDao = TaskDao(database);
     pomodoroDao = PomodoroDao(database);
     pomodoroRepository = OfflinePomodoroRepository(pomodoroDao);
   }
 
-  setUp(() {
-    sqfliteFfiInit();
+  setUp(() async {
     folder = Directory.systemTemp.createTempSync('waktuku_test');
-    lokasi = join(folder.path, 'uji.db');
-    buka();
+    Hive.init(folder.path);
+    await buka();
   });
 
   tearDown(() async {
-    await database.tutup();
+    await Hive.close();
     folder.deleteSync(recursive: true);
   });
 
@@ -52,7 +47,7 @@ void main() {
     return catat(taskId: taskId, startedAt: 1, durationMinutes: 25);
   }
 
-  test('semua kolom tugas tersimpan dan terbaca kembali', () async {
+  test('semua isi tugas tersimpan dan terbaca kembali', () async {
     final id = await taskDao.upsert(
       const Task(
         title: 'Laporan',
@@ -76,6 +71,15 @@ void main() {
     expect(task.createdAt, 99);
   });
 
+  test('tugas baru mendapat id berbeda, dan tenggat boleh kosong', () async {
+    final a = await taskDao.upsert(tugas('A'));
+    final b = await taskDao.upsert(tugas('B'));
+
+    expect(a, isNot(b));
+    expect(a, isNot(Task.idBaru));
+    expect((await taskDao.observeById(b).first)!.dueAt, isNull);
+  });
+
   test('urutan: belum selesai, lalu tenggat terdekat, lalu terbaru', () async {
     await taskDao.upsert(tugas('selesai', dueAt: 1, isDone: true));
     await taskDao.upsert(tugas('tanpa tenggat, lama', dibuat: 1));
@@ -93,7 +97,7 @@ void main() {
     ]);
   });
 
-  test('daftar mengirim data baru setiap kali database berubah', () async {
+  test('daftar mengirim data baru setiap kali isi kotak berubah', () async {
     final hasil = <int>[];
     final langganan = taskDao.observeAll().listen((t) => hasil.add(t.length));
     addTearDown(langganan.cancel);
@@ -103,6 +107,7 @@ void main() {
     await taskDao.delete(id);
     await pumpEventQueue();
 
+    expect(hasil.first, 0);
     expect(hasil.last, 1);
   });
 
@@ -118,7 +123,7 @@ void main() {
     expect(sesi, hasLength(2));
   });
 
-  test('mengubah tugas TIDAK menghapus riwayat sesinya', () async {
+  test('mengubah tugas tidak menghapus riwayat sesinya', () async {
     final id = await taskDao.upsert(tugas('Judul lama'));
     await catatSesi(id, selesai: true);
 
@@ -133,7 +138,7 @@ void main() {
     expect(await pomodoroDao.observeSessionsForTask(id).first, hasLength(1));
   });
 
-  test('menghapus tugas ikut menghapus riwayatnya (CASCADE)', () async {
+  test('menghapus tugas ikut menghapus riwayat sesinya saja', () async {
     final id = await taskDao.upsert(tugas('A'));
     final idLain = await taskDao.upsert(tugas('B'));
     await catatSesi(id, selesai: true);
@@ -149,12 +154,12 @@ void main() {
     );
   });
 
-  test('sesi untuk tugas yang tidak ada ditolak database', () async {
+  test('sesi untuk tugas yang tidak ada ditolak', () async {
     await expectLater(
       catatSesi(404, selesai: true),
-      throwsA(isA<DatabaseException>()),
+      throwsA(isA<StateError>()),
     );
-    expect(await pomodoroDao.observeSessionsForTask(404).first, isEmpty);
+    expect(database.sessions.isEmpty, isTrue);
   });
 
   test('data tetap ada setelah aplikasi ditutup dan dibuka lagi', () async {
@@ -162,11 +167,12 @@ void main() {
     await catatSesi(id, selesai: true);
     await database.tutup();
 
-    buka();
+    await buka();
 
     final task = (await taskDao.observeAll().first).single;
     expect(task.title, 'Tetap ada');
     expect(task.completedPomodoros, 1);
+    expect(await pomodoroDao.observeSessionsForTask(id).first, hasLength(1));
   });
 
   test('prioritas yang tidak dikenal dibaca sebagai Sedang', () {

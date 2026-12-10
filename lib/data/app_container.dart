@@ -14,10 +14,9 @@ class AppContainer {
     required this.pomodoroRepository,
   });
 
-  /// Container untuk aplikasi sungguhan. Kedua DAO memakai SATU database yang
-  /// sama, supaya perubahan dari salah satunya terlihat oleh yang lain.
-  factory AppContainer.luring() {
-    final database = WaktuKuDatabase();
+  /// Container untuk aplikasi sungguhan. Kedua DAO memakai database yang
+  /// sama, karena menghapus tugas juga harus menghapus sesinya.
+  factory AppContainer.luring(WaktuKuDatabase database) {
     return AppContainer(
       taskRepository: OfflineTaskRepository(TaskDao(database)),
       pomodoroRepository: OfflinePomodoroRepository(PomodoroDao(database)),

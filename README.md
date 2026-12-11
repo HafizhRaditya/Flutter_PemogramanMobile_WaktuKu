@@ -18,10 +18,12 @@ Tema terang dan gelap mengikuti pengaturan HP. Semua data tersimpan di HP dengan
 
 | Anggota | NIM | Bagian | Berkas |
 |---|---|---|---|
-| Hafizh Naufal Raditya | H1D024061 | Tampilan Beranda & Detail, komponen, tema | `ui/screens/home_screen.dart`, `ui/screens/task_detail_screen.dart`, `ui/components/`, `ui/theme/`, `ui/format_tanggal.dart` |
-| Biladi Amna | H1D024074 | Logika tugas (ViewModel) | `ui/viewmodel/task_view_model.dart`, `ui/viewmodel/task_detail_view_model.dart`, `test/task_view_model_test.dart`, `test/task_detail_view_model_test.dart` |
+| Hafizh Naufal Raditya | H1D024061 | Tampilan (UI): semua layar, komponen, tema | `ui/screens/` (Beranda, Fokus, Detail), `ui/components/`, `ui/theme/`, `ui/format_tanggal.dart` |
+| Biladi Amna | H1D024074 | State & logika (ViewModel) | `ui/viewmodel/` (`TaskViewModel`, `TaskDetailViewModel`, `PomodoroViewModel`), test ketiga ViewModel |
 | Muhammad Abu Umar | H1D024084 | Model & database Hive | `model/`, `data/`, `test/database_test.dart` |
-| Afkar Aufaa Farros | H1D024085 | Navigasi, pemasangan aplikasi, dan fitur timer Fokus | `main.dart`, `ui/waktuku_app.dart`, `ui/navigation/main_shell.dart`, `ui/screens/timer_screen.dart`, `ui/viewmodel/pomodoro_view_model.dart`, `test/pomodoro_view_model_test.dart` |
+| Afkar Aufaa Farros | H1D024085 | Navigasi & pemasangan aplikasi | `main.dart`, `ui/waktuku_app.dart`, `ui/navigation/main_shell.dart` |
+
+Pembagiannya sama dengan WaktuKu versi Kotlin.
 
 `test/widget_test.dart` menguji alur seluruh layar dan dipegang bersama.
 

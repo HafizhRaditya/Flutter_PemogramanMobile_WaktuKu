@@ -1,3 +1,5 @@
+// PENANGGUNG JAWAB: Biladi Amna (State & logika / ViewModel)
+
 import 'dart:async';
 
 import 'package:waktuku_flutter/data/pomodoro_repository.dart';

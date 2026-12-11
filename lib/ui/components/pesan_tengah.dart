@@ -1,3 +1,5 @@
+// PENANGGUNG JAWAB: Hafizh Naufal Raditya (Tampilan / UI)
+
 import 'package:flutter/material.dart';
 
 /// Ikon dan teks di tengah layar, dipakai untuk keadaan kosong atau error.

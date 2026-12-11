@@ -1,3 +1,5 @@
+// PENANGGUNG JAWAB: Bersama (menguji alur semua layar)
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:waktuku_flutter/data/app_container.dart';

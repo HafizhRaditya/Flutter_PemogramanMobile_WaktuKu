@@ -1,3 +1,5 @@
+// PENANGGUNG JAWAB: Hafizh Naufal Raditya (Tampilan / UI)
+
 import 'package:flutter/material.dart';
 
 // Palet warna WaktuKu, sama persis dengan versi Kotlin. Semuanya diturunkan

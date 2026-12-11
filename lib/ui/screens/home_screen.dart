@@ -1,3 +1,5 @@
+// PENANGGUNG JAWAB: Hafizh Naufal Raditya (Tampilan / UI)
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 

@@ -1,3 +1,5 @@
+// PENANGGUNG JAWAB: Afkar Aufaa Farros (Navigasi & pemasangan aplikasi)
+
 import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 

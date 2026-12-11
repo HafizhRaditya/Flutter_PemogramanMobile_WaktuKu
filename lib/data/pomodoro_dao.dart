@@ -1,3 +1,5 @@
+// PENANGGUNG JAWAB: Muhammad Abu Umar (Model & database Hive)
+
 import '../model/pomodoro_session.dart';
 import 'waktuku_database.dart';
 

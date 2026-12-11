@@ -1,3 +1,5 @@
+// PENANGGUNG JAWAB: Muhammad Abu Umar (Model & database Hive)
+
 import 'dart:math';
 
 import '../model/task.dart';

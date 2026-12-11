@@ -1,3 +1,5 @@
+// PENANGGUNG JAWAB: Afkar Aufaa Farros (Navigasi & pemasangan aplikasi)
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';

@@ -1,3 +1,5 @@
+// PENANGGUNG JAWAB: Biladi Amna (State & logika / ViewModel)
+
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';

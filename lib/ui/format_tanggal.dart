@@ -1,3 +1,5 @@
+// PENANGGUNG JAWAB: Hafizh Naufal Raditya (Tampilan / UI)
+
 import 'package:intl/intl.dart';
 
 // TENGGAT disimpan sebagai pukul 00.00 UTC, sama seperti DatePicker di versi

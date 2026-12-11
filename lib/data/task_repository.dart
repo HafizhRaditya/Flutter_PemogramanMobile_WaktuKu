@@ -1,3 +1,5 @@
+// PENANGGUNG JAWAB: Muhammad Abu Umar (Model & database Hive)
+
 import '../model/task.dart';
 import 'task_dao.dart';
 

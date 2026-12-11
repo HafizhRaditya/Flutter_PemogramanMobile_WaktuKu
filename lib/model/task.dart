@@ -1,3 +1,5 @@
+// PENANGGUNG JAWAB: Muhammad Abu Umar (Model & database Hive)
+
 /// Tingkat prioritas tugas.
 ///
 /// `label` disimpan di enum supaya teks Bahasa Indonesia tidak ditulis

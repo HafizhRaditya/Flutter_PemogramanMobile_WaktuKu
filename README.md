@@ -16,16 +16,76 @@ Tema terang dan gelap mengikuti pengaturan HP. Semua data tersimpan di HP dengan
 
 ## Pembagian tugas
 
-| Anggota | NIM | Bagian | Berkas |
-|---|---|---|---|
-| Hafizh Naufal Raditya | H1D024061 | Tampilan (UI): semua layar, komponen, tema | `ui/screens/` (Beranda, Fokus, Detail), `ui/components/`, `ui/theme/`, `ui/format_tanggal.dart` |
-| Biladi Amna | H1D024074 | State & logika (ViewModel) | `ui/viewmodel/` (`TaskViewModel`, `TaskDetailViewModel`, `PomodoroViewModel`), test ketiga ViewModel |
-| Muhammad Abu Umar | H1D024084 | Model & database Hive | `model/`, `data/`, `test/database_test.dart` |
-| Afkar Aufaa Farros | H1D024085 | Navigasi & pemasangan aplikasi | `main.dart`, `ui/waktuku_app.dart`, `ui/navigation/main_shell.dart` |
+Pembagiannya sama dengan WaktuKu versi Kotlin. Setiap file juga diberi label `// PENANGGUNG JAWAB: ...` di baris pertama, jadi begitu dibuka langsung terlihat milik siapa.
 
-Pembagiannya sama dengan WaktuKu versi Kotlin.
+Analogi yang dipakai: **WaktuKu adalah sebuah restoran.**
 
-`test/widget_test.dart` menguji alur seluruh layar dan dipegang bersama.
+```
+Tamu mengetuk layar -> Bagian depan (Hafizh) -> Kepala dapur (Biladi) -> Gudang (Umar)
+                                ^                                           |
+                                +---- dapur teriak "ada perubahan!" <-------+
+Penjaga pintu (Afkar) menyiapkan restoran dan mengantar tamu antar-ruangan.
+```
+
+### Hafizh Naufal Raditya (H1D024061) — Tampilan / UI = bagian depan restoran
+
+Hanya **menampilkan** dan **menyampaikan pesanan ke dapur**. Tidak pernah memasak dan tidak pernah masuk gudang.
+
+| File | Isi | Analogi |
+|---|---|---|
+| `lib/ui/theme/color.dart` | Warna mode terang & gelap dari satu warna dasar sage | Katalog cat |
+| `lib/ui/theme/theme.dart` | Tema: warna, huruf, gaya AppBar & Snackbar | Buku aturan dekorasi |
+| `lib/ui/screens/home_screen.dart` | Beranda: daftar tugas, filter, ringkasan, tambah, hapus + Urungkan | Ruang makan utama |
+| `lib/ui/components/task_card.dart` | Kartu satu tugas | Kartu pesanan di meja (cuma "bel") |
+| `lib/ui/components/add_task_dialog.dart` | Dialog Tugas baru (satu-satunya StatefulWidget di bagian ini) | Kertas formulir pesanan |
+| `lib/ui/components/pesan_tengah.dart` | Pesan di tengah layar untuk kosong / error | Papan pengumuman |
+| `lib/ui/screens/task_detail_screen.dart` | Detail: ubah isi tugas, tenggat, target, riwayat, hapus | Ruang ubah pesanan |
+| `lib/ui/screens/timer_screen.dart` | Fokus: lingkaran timer, sisa waktu, tombol | Papan jam masak |
+| `lib/ui/format_tanggal.dart` | Format "12 Mar 2026" dan "12 Mar, 14:30" | Juru tulis tanggal |
+
+### Biladi Amna (H1D024074) — State & logika (ViewModel) = kepala dapur
+
+Memutuskan semuanya: aturan, keadaan layar (Loading / Success / Error), lalu **teriak** `notifyListeners()` setiap ada perubahan.
+
+| File | Isi | Analogi |
+|---|---|---|
+| `lib/ui/viewmodel/task_view_model.dart` | Daftar tugas, filter, tambah, centang, hapus 3 langkah (Urungkan) | Kepala dapur ruang makan |
+| `lib/ui/viewmodel/task_detail_view_model.dart` | Isian form Detail, validasi judul, target 1-12, simpan, hapus | Kepala dapur ruang ubah pesanan |
+| `lib/ui/viewmodel/pomodoro_view_model.dart` | Mesin timer: jam selesai (`_targetEndMillis`), jeda, siklus 4 sesi, pencatatan sesi | Wasit pemegang jam masak |
+| `test/task_view_model_test.dart`, `test/task_detail_view_model_test.dart`, `test/pomodoro_view_model_test.dart` | Uji ketiga ViewModel tanpa layar dan tanpa database | Uji resep |
+| `test/palsu.dart` | Repository palsu untuk test | Gudang mainan untuk latihan |
+
+### Muhammad Abu Umar (H1D024084) — Model & database Hive = gudang
+
+Menyimpan dan mengambil data di HP. Dapur tidak tahu isi gudang, hanya bicara lewat pintu Repository.
+
+| File | Isi | Analogi |
+|---|---|---|
+| `lib/model/task.dart` | Bentuk data tugas + enum prioritas | Bentuk barang "tugas" |
+| `lib/model/pomodoro_session.dart` | Bentuk data satu sesi fokus | Bentuk barang "sesi" |
+| `lib/model/task_adapter.dart`, `pomodoro_session_adapter.dart` | TypeAdapter: cara Hive menulis & membaca objek | Cara mengemas barang ke kotak |
+| `lib/data/waktuku_database.dart` | Daftarkan adapter, buka kotak Hive, `amati()` dengan `box.watch()` | Gudang dan CCTV-nya |
+| `lib/data/task_dao.dart` | Baca, urutkan, tambah, ubah, hapus tugas (sesinya ikut terhapus) | Rak tugas |
+| `lib/data/pomodoro_dao.dart` | Simpan sesi, naikkan progres, tolak sesi tanpa tugas | Rak sesi |
+| `lib/data/task_repository.dart`, `pomodoro_repository.dart` | Interface + implementasi luring | Pintu gudang |
+| `lib/data/app_container.dart` | Merakit database, DAO, dan repository | Petugas yang menyusun gudang |
+| `test/database_test.dart` | Uji Hive sungguhan | Cek stok gudang |
+
+### Afkar Aufaa Farros (H1D024085) — Navigasi & pemasangan aplikasi = penjaga pintu & manajer
+
+Membuka restoran, memasang semua bagian, dan mengantar tamu ke ruangan yang benar.
+
+| File | Isi | Analogi |
+|---|---|---|
+| `lib/main.dart` | Titik masuk: siapkan Hive, rakit container, jalankan aplikasi, mode demo | Membuka pintu restoran pagi hari |
+| `lib/ui/waktuku_app.dart` | `MultiProvider` (memasang ViewModel), tema, bahasa Indonesia | Menempatkan kepala dapur & memasang dekorasi |
+| `lib/ui/navigation/main_shell.dart` | Bilah bawah Beranda/Fokus, `IndexedStack`, buka Detail, tombol kembali | Penjaga pintu antar-ruangan |
+
+### Bersama
+
+| File | Isi |
+|---|---|
+| `test/widget_test.dart` | Menguji alur semua layar seperti pengguna sungguhan |
 
 ## Arsitektur: MVVM
 

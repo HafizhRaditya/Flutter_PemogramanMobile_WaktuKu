@@ -1,3 +1,5 @@
+// PENANGGUNG JAWAB: Muhammad Abu Umar (Model & database Hive)
+
 /// Satu sesi fokus, disimpan di kotak Hive bernama `pomodoro_sessions`.
 ///
 /// Setiap sesi selalu milik satu tugas lewat [taskId]. Hive tidak punya

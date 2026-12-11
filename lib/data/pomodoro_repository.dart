@@ -1,3 +1,5 @@
+// PENANGGUNG JAWAB: Muhammad Abu Umar (Model & database Hive)
+
 import '../model/pomodoro_session.dart';
 import 'pomodoro_dao.dart';
 

@@ -1,4 +1,4 @@
-// PENANGGUNG JAWAB: Muhammad Abu Umar (Model & database SQLite)
+// PENANGGUNG JAWAB: Bersama (pengujian, tidak dibahas saat presentasi)
 
 import 'dart:io';
 

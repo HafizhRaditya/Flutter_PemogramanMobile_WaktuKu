@@ -1,4 +1,4 @@
-// PENANGGUNG JAWAB: Biladi Amna (State & logika / ViewModel)
+// PENANGGUNG JAWAB: Bersama (pengujian, tidak dibahas saat presentasi)
 
 import 'dart:async';
 

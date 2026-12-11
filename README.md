@@ -16,15 +16,22 @@ Tema terang dan gelap mengikuti pengaturan HP. Semua data tersimpan di SQLite pa
 
 ## Pembagian tugas
 
-Pembagiannya sama dengan WaktuKu versi Kotlin. Setiap file juga diberi label `// PENANGGUNG JAWAB: ...` di baris pertama, jadi begitu dibuka langsung terlihat milik siapa.
+Setiap file diberi label `// PENANGGUNG JAWAB: ...` di baris pertama, jadi begitu dibuka langsung terlihat milik siapa.
+
+| Anggota | NIM | Bagian |
+|---|---|---|
+| Hafizh Naufal Raditya | H1D024061 | Tampilan (UI): ketiga layar, komponen, tema |
+| Biladi Amna | H1D024074 | Logika Beranda & Detail (`TaskViewModel`, `TaskDetailViewModel`) |
+| Muhammad Abu Umar | H1D024084 | Model & database SQLite |
+| Afkar Aufaa Farros | H1D024085 | Logika timer Pomodoro (`PomodoroViewModel`) & navigasi |
 
 Analogi yang dipakai: **WaktuKu adalah sebuah restoran.**
 
 ```
-Tamu mengetuk layar -> Bagian depan (Hafizh) -> Kepala dapur (Biladi) -> Gudang (Umar)
-                                ^                                           |
-                                +---- dapur teriak "ada perubahan!" <-------+
-Penjaga pintu (Afkar) menyiapkan restoran dan mengantar tamu antar-ruangan.
+Tamu mengetuk layar -> Bagian depan (Hafizh) -> Kepala dapur (Biladi / Afkar) -> Gudang (Umar)
+                                ^                                                    |
+                                +-------- dapur teriak "ada perubahan!" <------------+
+Afkar juga menjaga pintu: membuka restoran dan mengantar tamu antar-ruangan.
 ```
 
 ### Hafizh Naufal Raditya (H1D024061) — Tampilan / UI = bagian depan restoran
@@ -37,23 +44,20 @@ Hanya **menampilkan** dan **menyampaikan pesanan ke dapur**. Tidak pernah memasa
 | `lib/ui/theme/theme.dart` | Tema: warna, huruf, gaya AppBar & Snackbar | Buku aturan dekorasi |
 | `lib/ui/screens/home_screen.dart` | Beranda: daftar tugas, filter, ringkasan, tambah, hapus + Urungkan | Ruang makan utama |
 | `lib/ui/components/task_card.dart` | Kartu satu tugas | Kartu pesanan di meja (cuma "bel") |
-| `lib/ui/components/add_task_dialog.dart` | Dialog Tugas baru (satu-satunya StatefulWidget di bagian ini) | Kertas formulir pesanan |
+| `lib/ui/components/add_task_dialog.dart` | Dialog Tugas baru (StatefulWidget) | Kertas formulir pesanan |
 | `lib/ui/components/pesan_tengah.dart` | Pesan di tengah layar untuk kosong / error | Papan pengumuman |
 | `lib/ui/screens/task_detail_screen.dart` | Detail: ubah isi tugas, tenggat, target, riwayat, hapus | Ruang ubah pesanan |
-| `lib/ui/screens/timer_screen.dart` | Fokus: lingkaran timer, sisa waktu, tombol | Papan jam masak |
+| `lib/ui/screens/timer_screen.dart` | Tampilan Fokus: lingkaran timer, sisa waktu, tombol | Papan jam masak |
 | `lib/ui/format_tanggal.dart` | Format "12 Mar 2026" dan "12 Mar, 14:30" | Juru tulis tanggal |
 
-### Biladi Amna (H1D024074) — State & logika (ViewModel) = kepala dapur
+### Biladi Amna (H1D024074) — Logika Beranda & Detail = kepala dapur
 
-Memutuskan semuanya: aturan, keadaan layar (Loading / Success / Error), lalu **teriak** `notifyListeners()` setiap ada perubahan.
+Memutuskan aturan, menyusun keadaan layar (Loading / Success / Error), lalu **teriak** `notifyListeners()` setiap ada perubahan.
 
 | File | Isi | Analogi |
 |---|---|---|
 | `lib/ui/viewmodel/task_view_model.dart` | Daftar tugas, filter, tambah, centang, hapus 3 langkah (Urungkan) | Kepala dapur ruang makan |
 | `lib/ui/viewmodel/task_detail_view_model.dart` | Isian form Detail, validasi judul, target 1-12, simpan, hapus | Kepala dapur ruang ubah pesanan |
-| `lib/ui/viewmodel/pomodoro_view_model.dart` | Mesin timer: jam selesai (`_targetEndMillis`), jeda, siklus 4 sesi, pencatatan sesi | Wasit pemegang jam masak |
-| `test/task_view_model_test.dart`, `test/task_detail_view_model_test.dart`, `test/pomodoro_view_model_test.dart` | Uji ketiga ViewModel tanpa layar dan tanpa database | Uji resep |
-| `test/palsu.dart` | Repository palsu untuk test | Gudang mainan untuk latihan |
 
 ### Muhammad Abu Umar (H1D024084) — Model & database SQLite = gudang
 
@@ -61,30 +65,28 @@ Menyimpan dan mengambil data di HP dengan SQLite (package `sqflite`). Dapur tida
 
 | File | Isi | Analogi |
 |---|---|---|
-| `lib/model/task.dart` | Bentuk data tugas + enum prioritas + `fromMap` / `toMap` | Bentuk barang "tugas" dan cara menulisnya di buku gudang |
+| `lib/model/task.dart` | Bentuk data tugas + enum prioritas + `fromMap` / `toMap` | Bentuk barang "tugas" |
 | `lib/model/pomodoro_session.dart` | Bentuk data satu sesi fokus + `fromMap` / `toMap` | Bentuk barang "sesi" |
 | `lib/data/waktuku_database.dart` | Buka database, buat tabel, nyalakan foreign key, `amati()` (pengganti `Flow`) | Gudang dan bel "ada perubahan" |
 | `lib/data/task_dao.dart` | Perintah SQL tugas: urutan, tambah/ubah (`upsert`), centang, hapus | Rak tugas |
 | `lib/data/pomodoro_dao.dart` | Simpan sesi + naikkan progres dalam satu transaksi | Rak sesi |
 | `lib/data/task_repository.dart`, `pomodoro_repository.dart` | Interface + implementasi luring | Pintu gudang |
 | `lib/data/app_container.dart` | Merakit database, DAO, dan repository | Petugas yang menyusun gudang |
-| `test/database_test.dart` | Uji SQLite sungguhan di laptop | Cek stok gudang |
 
-### Afkar Aufaa Farros (H1D024085) — Navigasi & pemasangan aplikasi = penjaga pintu & manajer
+### Afkar Aufaa Farros (H1D024085) — Logika timer Pomodoro & navigasi = wasit jam masak + penjaga pintu
 
-Membuka restoran, memasang semua bagian, dan mengantar tamu ke ruangan yang benar.
+Memegang jam masak (timer) dan menjaga pintu: membuka restoran, memasang semua bagian, dan mengantar tamu ke ruangan yang benar.
 
 | File | Isi | Analogi |
 |---|---|---|
+| `lib/ui/viewmodel/pomodoro_view_model.dart` | Mesin timer: jam selesai (`_targetEndMillis`), jeda, lanjut, siklus 4 sesi, pencatatan sesi | Wasit pemegang jam masak |
 | `lib/main.dart` | Titik masuk: rakit container, jalankan aplikasi, mode demo | Membuka pintu restoran pagi hari |
 | `lib/ui/waktuku_app.dart` | `MultiProvider` (memasang ViewModel), tema, bahasa Indonesia | Menempatkan kepala dapur & memasang dekorasi |
 | `lib/ui/navigation/main_shell.dart` | Bilah bawah Beranda/Fokus, `IndexedStack`, buka Detail, tombol kembali | Penjaga pintu antar-ruangan |
 
-### Bersama
+### Pengujian (tidak dibahas saat presentasi)
 
-| File | Isi |
-|---|---|
-| `test/widget_test.dart` | Menguji alur semua layar seperti pengguna sungguhan |
+Folder `test/` berisi pengujian otomatis yang dijalankan di laptop dengan `flutter test` (bukan di HP). Folder ini dipegang bersama dan tidak dibahas saat presentasi.
 
 ## Arsitektur: MVVM
 

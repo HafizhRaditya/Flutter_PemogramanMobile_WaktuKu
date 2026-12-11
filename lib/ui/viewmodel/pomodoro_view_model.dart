@@ -1,4 +1,4 @@
-// PENANGGUNG JAWAB: Biladi Amna (State & logika / ViewModel)
+// PENANGGUNG JAWAB: Afkar Aufaa Farros (Logika timer Pomodoro & navigasi)
 
 import 'dart:async';
 

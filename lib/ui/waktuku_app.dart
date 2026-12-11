@@ -1,4 +1,4 @@
-// PENANGGUNG JAWAB: Afkar Aufaa Farros (Navigasi & pemasangan aplikasi)
+// PENANGGUNG JAWAB: Afkar Aufaa Farros (Logika timer Pomodoro & navigasi)
 
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';

@@ -1,4 +1,4 @@
-// PENANGGUNG JAWAB: Biladi Amna (State & logika / ViewModel)
+// PENANGGUNG JAWAB: Biladi Amna (Logika Beranda & Detail / ViewModel)
 
 import 'dart:async';
 

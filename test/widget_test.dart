@@ -1,4 +1,4 @@
-// PENANGGUNG JAWAB: Bersama (menguji alur semua layar)
+// PENANGGUNG JAWAB: Bersama (pengujian, tidak dibahas saat presentasi)
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

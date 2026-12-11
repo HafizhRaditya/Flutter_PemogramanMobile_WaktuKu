@@ -9,10 +9,6 @@ import '../components/pesan_tengah.dart';
 import '../components/task_card.dart';
 import '../viewmodel/task_view_model.dart';
 
-/// Layar Beranda: daftar tugas, penyaring, dan tombol tambah.
-///
-/// Berpindah layar bukan urusan Beranda. Ia hanya melapor lewat [onTaskClick]
-/// dan [onStartFocus], lalu MainShell yang memutuskan layar mana yang dibuka.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({
     super.key,
@@ -36,12 +32,8 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // context.watch: layar digambar ulang setiap kali notifyListeners()
-    // dipanggil. Setara collectAsStateWithLifecycle() di Compose.
     final uiState = context.watch<TaskViewModel>().uiState;
 
-    // Beranda punya ScaffoldMessenger sendiri. Tanpa ini, Snackbar ditampilkan
-    // oleh Scaffold milik MainShell dan menutupi tombol "Tugas baru".
     return ScaffoldMessenger(
       child: Scaffold(
         appBar: AppBar(
@@ -64,8 +56,6 @@ class HomeScreen extends StatelessWidget {
           icon: const Icon(Icons.add),
           label: const Text('Tugas baru'),
         ),
-        // HomeUiState adalah sealed class, jadi switch ini wajib menangani
-        // ketiga kondisinya.
         body: switch (uiState) {
           HomeLoading() => const Center(child: CircularProgressIndicator()),
           HomeError(:final message) => PesanTengah(
@@ -84,11 +74,6 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
-/// Isi Beranda saat data berhasil dimuat.
-///
-/// Dijadikan widget terpisah supaya `context`-nya berada DI BAWAH
-/// ScaffoldMessenger milik Beranda, sehingga Snackbar muncul di tempat yang
-/// benar.
 class _IsiBeranda extends StatelessWidget {
   const _IsiBeranda({
     required this.uiState,
@@ -100,10 +85,7 @@ class _IsiBeranda extends StatelessWidget {
   final ValueChanged<int> onTaskClick;
   final ValueChanged<int> onStartFocus;
 
-  /// Menghapus tugas dengan kesempatan mengurungkan. Alasan dibagi tiga
-  /// langkah ada di TaskViewModel.
   Future<void> _hapus(BuildContext context, Task task) async {
-    // Diambil sebelum `await`, karena setelahnya layar mungkin sudah berganti.
     final viewModel = context.read<TaskViewModel>();
     final messenger = ScaffoldMessenger.of(context);
 
@@ -113,20 +95,11 @@ class _IsiBeranda extends StatelessWidget {
       SnackBar(
         content: Text('"${task.title}" dihapus'),
         duration: const Duration(seconds: 10),
-        // WAJIB false. Snackbar yang punya tombol aksi bawaannya tidak pernah
-        // hilang sendiri, sehingga tugasnya tersembunyi terus tanpa pernah
-        // benar-benar dihapus.
         persist: false,
-        action: SnackBarAction(
-          label: 'Urungkan',
-          // Dikosongkan karena hasilnya dibaca dari `closed` di bawah, supaya
-          // keputusan hapus atau urungkan hanya dibuat di satu tempat.
-          onPressed: () {},
-        ),
+        action: SnackBarAction(label: 'Urungkan', onPressed: () {}),
       ),
     );
 
-    // `closed` selesai saat Snackbar hilang dan memberi tahu penyebabnya.
     final penyebab = await snackBar.closed;
     if (penyebab == SnackBarClosedReason.action) {
       viewModel.undoDeletion(task);
@@ -147,8 +120,6 @@ class _IsiBeranda extends StatelessWidget {
           child: Wrap(
             spacing: 8,
             children: [
-              // Menambah filter baru cukup di enum TaskFilter. Centang pada
-              // chip terpilih adalah penanda kedua selain warna.
               for (final filter in TaskFilter.values)
                 FilterChip(
                   label: Text(filter.label),
@@ -164,19 +135,13 @@ class _IsiBeranda extends StatelessWidget {
                   ikon: Icons.check_circle,
                   pesan: _pesanKosong(uiState),
                 )
-              // ListView.separated hanya membuat kartu yang terlihat di layar
-              // (seperti LazyColumn), jadi tetap ringan walau tugasnya banyak.
               : ListView.separated(
-                  // Ruang 96 di bawah supaya kartu terakhir tidak tertutup
-                  // tombol "Tugas baru".
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
                   itemCount: uiState.tasks.length,
                   separatorBuilder: (_, _) => const SizedBox(height: 8),
                   itemBuilder: (context, index) {
                     final task = uiState.tasks[index];
                     return TaskCard(
-                      // Key membantu Flutter mengenali kartu yang sama saat
-                      // urutan daftar berubah.
                       key: ValueKey(task.id),
                       task: task,
                       onToggleDone: () => viewModel.toggleTaskDone(task),
@@ -191,8 +156,6 @@ class _IsiBeranda extends StatelessWidget {
     );
   }
 
-  /// Bila belum ada tugas sama sekali, pesan "semua sudah selesai" pada filter
-  /// Belum selesai akan menyesatkan, jadi `totalCount` diperiksa lebih dulu.
   String _pesanKosong(HomeSuccess state) {
     if (state.totalCount == 0) {
       return 'Belum ada tugas.\nTekan "Tugas baru" untuk memulai.';

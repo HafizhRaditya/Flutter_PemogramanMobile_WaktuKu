@@ -9,8 +9,6 @@ import 'package:waktuku_flutter/ui/waktuku_app.dart';
 
 import 'palsu.dart';
 
-// Test ini meniru pengguna: mengetuk tombol, mengetik, lalu memeriksa apa yang
-// tampil di layar. Datanya memakai repository palsu.
 void main() {
   late FakeTaskRepository repository;
 
@@ -116,8 +114,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(repository.dihapus, [1]);
 
-    // Snackbar kedua mengantre, lalu tugasnya juga benar-benar dihapus.
-    // Penghapusan tetap selesai walaupun pengguna sudah pindah tab.
     await ketuk(tester, tab('Fokus'));
     await tester.pump(const Duration(seconds: 11));
     await tester.pumpAndSettle();
@@ -217,12 +213,10 @@ void main() {
     await ketuk(tester, find.text('Jeda'));
     expect(find.text('Lanjut'), findsOneWidget);
 
-    // Tombol kembali HP: dari Fokus ke Beranda, aplikasi tidak keluar.
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.text('WaktuKu'), findsOneWidget);
 
-    // Sesi yang dijeda masih ada saat kembali ke tab Fokus.
     await ketuk(tester, tab('Fokus'));
     expect(find.text('Lanjut'), findsOneWidget);
     await ketuk(tester, find.text('Hentikan'));
@@ -239,8 +233,6 @@ void main() {
     );
   });
 
-  // Flutter menggagalkan test secara otomatis bila ada isi yang meluber keluar
-  // layar (overflow), jadi cukup membuka semua layarnya.
   for (final (nama, ukuran, skala) in [
     ('HP kecil dengan huruf besar', const Size(320, 568), 1.6),
     ('HP dimiringkan', const Size(740, 360), 1.0),

@@ -9,18 +9,13 @@ import '../components/pesan_tengah.dart';
 import '../format_tanggal.dart';
 import '../viewmodel/task_detail_view_model.dart';
 
-/// Layar Detail Tugas: mengubah isi tugas dan melihat riwayat sesinya.
 class TaskDetailScreen extends StatelessWidget {
   const TaskDetailScreen({super.key});
 
-  /// "Kembali sampai layar pertama", bukan `pop()` biasa. Kalau panah kembali
-  /// ditekan tepat saat penyimpanan selesai, fungsi ini terpanggil dua kali,
-  /// dan `pop()` kedua akan menutup layar utama sehingga layar jadi kosong.
   static void _kembali(BuildContext context) {
     Navigator.of(context).popUntil((route) => route.isFirst);
   }
 
-  /// Menghapus dari layar ini tidak bisa diurungkan, jadi dikonfirmasi dulu.
   Future<void> _tanyaHapus(BuildContext context) async {
     final viewModel = context.read<TaskDetailViewModel>();
     final yakin = await showDialog<bool>(
@@ -42,12 +37,9 @@ class TaskDetailScreen extends StatelessWidget {
         ],
       ),
     );
-    // `yakin` bernilai null bila dialog ditutup dengan mengetuk area luar.
     if (yakin != true) return;
 
     final berhasil = await viewModel.hapus();
-    // Setelah `await`, layar mungkin sudah ditutup. `mounted` memastikan
-    // context-nya masih boleh dipakai.
     if (berhasil && context.mounted) _kembali(context);
   }
 
@@ -129,9 +121,6 @@ class _FormDetail extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 16,
           children: [
-            // initialValue hanya dibaca saat kolom pertama kali dibuat. Setelah
-            // itu teksnya dipegang kolom ini, dan setiap perubahan dikirim ke
-            // ViewModel lewat onChanged.
             TextFormField(
               initialValue: form.title,
               onChanged: viewModel.ubahJudul,
@@ -200,8 +189,6 @@ class _FormDetail extends StatelessWidget {
                   Row(
                     spacing: 16,
                     children: [
-                      // onPressed: null menonaktifkan tombol, jadi terlihat
-                      // bahwa angkanya sudah di batas.
                       IconButton.filledTonal(
                         onPressed:
                             form.estimatedPomodoros > TaskDetailForm.targetMin
@@ -240,7 +227,6 @@ class _FormDetail extends StatelessWidget {
             ),
             _Bagian(judul: 'Riwayat sesi', child: _RiwayatSesi(state.sessions)),
             FilledButton(
-              // Hanya aktif bila judul sah DAN ada yang diubah.
               onPressed: state.bisaDisimpan ? onSave : null,
               child: const Text('Simpan perubahan'),
             ),
@@ -251,7 +237,6 @@ class _FormDetail extends StatelessWidget {
   }
 }
 
-/// Judul kecil dengan isi di bawahnya, supaya jaraknya seragam.
 class _Bagian extends StatelessWidget {
   const _Bagian({required this.judul, required this.child});
 
@@ -271,8 +256,6 @@ class _Bagian extends StatelessWidget {
   }
 }
 
-/// Memakai Column biasa, bukan ListView, karena sudah berada di dalam halaman
-/// yang bisa digulir. Jumlahnya dibatasi supaya tetap ringan.
 class _RiwayatSesi extends StatelessWidget {
   const _RiwayatSesi(this.sessions);
 
@@ -298,8 +281,6 @@ class _RiwayatSesi extends StatelessWidget {
       children: [
         for (final (index, sesi) in sessions.take(_maksimal).indexed) ...[
           if (index > 0) const Divider(height: 1),
-          // Waktu di kiri, hasil di kanan. Bila tidak muat (huruf HP
-          // diperbesar), Wrap menurunkan hasilnya ke baris berikutnya.
           SizedBox(
             width: double.infinity,
             child: Wrap(

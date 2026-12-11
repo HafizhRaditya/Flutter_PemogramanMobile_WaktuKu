@@ -5,15 +5,6 @@ import 'package:flutter/material.dart';
 import '../../model/task.dart';
 import '../format_tanggal.dart';
 
-/// Kartu untuk satu tugas.
-///
-/// Widget ini tidak menyimpan apa pun dan tidak mengenal ViewModel. Ia hanya
-/// menerima data, lalu melaporkan kejadian lewat callback (state hoisting).
-///
-/// Ada tiga area sentuh utama:
-///   - kotak centang -> menandai tugas selesai
-///   - badan kartu   -> membuka layar Detail Tugas
-///   - tombol putar  -> membuka layar Fokus untuk tugas ini
 class TaskCard extends StatelessWidget {
   const TaskCard({
     super.key,
@@ -40,7 +31,6 @@ class TaskCard extends StatelessWidget {
       elevation: 0,
       margin: EdgeInsets.zero,
       color: warna.surfaceContainerLow,
-      // Memotong efek riak (ripple) supaya mengikuti sudut kartu.
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onClick,
@@ -48,14 +38,7 @@ class TaskCard extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           child: Row(
             children: [
-              Checkbox(
-                value: task.isDone,
-                // Nilai dari Checkbox tidak dipakai. ViewModel yang menentukan
-                // status berikutnya, jadi sumber kebenarannya tetap satu.
-                onChanged: (_) => onToggleDone(),
-              ),
-              // Expanded membuat kolom teks memakai seluruh sisa ruang,
-              // sehingga tombol-tombol tetap menempel di kanan.
+              Checkbox(value: task.isDone, onChanged: (_) => onToggleDone()),
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 8),
@@ -82,8 +65,6 @@ class TaskCard extends StatelessWidget {
                             color: warna.onSurfaceVariant,
                           ),
                         ),
-                      // Wrap, bukan Row: kalau tempatnya kurang, tenggat turun
-                      // ke baris berikutnya dan tidak terpotong.
                       Wrap(
                         spacing: 8,
                         runSpacing: 4,
@@ -104,12 +85,10 @@ class TaskCard extends StatelessWidget {
                   ),
                 ),
               ),
-              // Tugas yang sudah selesai tidak perlu tombol mulai fokus.
               if (!task.isDone)
                 IconButton.filledTonal(
                   onPressed: onStartFocus,
                   icon: const Icon(Icons.play_arrow),
-                  // Tooltip juga dibacakan oleh pembaca layar (aksesibilitas).
                   tooltip: 'Mulai sesi fokus untuk ${task.title}',
                 ),
               IconButton(
@@ -125,7 +104,6 @@ class TaskCard extends StatelessWidget {
   }
 }
 
-/// Bar kecil beserta teks "2/4 sesi".
 class _ProgresSesi extends StatelessWidget {
   const _ProgresSesi(this.task);
 
@@ -146,8 +124,6 @@ class _ProgresSesi extends StatelessWidget {
             borderRadius: BorderRadius.circular(3),
           ),
         ),
-        // Angka pastinya tetap ditulis, karena itulah pertanyaan yang dijawab
-        // WaktuKu: berapa banyak fokus yang sudah dicurahkan ke tugas ini.
         Flexible(
           child: Text(
             '${task.completedPomodoros}/${task.estimatedPomodoros} sesi',
@@ -161,11 +137,6 @@ class _ProgresSesi extends StatelessWidget {
   }
 }
 
-/// Lencana prioritas.
-///
-/// Warnanya memakai PASANGAN peran tema (xxxContainer dan onXxxContainer) yang
-/// kontrasnya sudah dijamin di mode terang maupun gelap. Teksnya tetap ditulis
-/// supaya terbaca juga oleh pengguna buta warna.
 class _PriorityBadge extends StatelessWidget {
   const _PriorityBadge(this.priority);
 

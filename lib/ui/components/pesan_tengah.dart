@@ -2,10 +2,6 @@
 
 import 'package:flutter/material.dart';
 
-/// Ikon dan teks di tengah layar, dipakai untuk keadaan kosong atau error.
-///
-/// Bisa digulir supaya isinya tidak terpotong saat HP dimiringkan atau ukuran
-/// huruf HP diperbesar.
 class PesanTengah extends StatelessWidget {
   const PesanTengah({
     super.key,

@@ -2,16 +2,6 @@
 
 import 'package:flutter/material.dart';
 
-// Palet warna WaktuKu, sama persis dengan versi Kotlin. Semuanya diturunkan
-// dari SATU warna dasar (seed): sage #4E7D6B, yang berkesan tenang dan cocok
-// untuk belajar.
-//
-// Warna tidak dipilih satu per satu. Material 3 membuat beberapa palet dari
-// seed, dan setiap palet punya "nada" 0 (hitam) sampai 100 (putih). Contoh di
-// mode terang: primary memakai nada 40 dan onPrimary nada 100. Selisih nada
-// yang besar membuat teks di atas warna tetap terbaca. Mode gelap memakai
-// palet yang sama dengan nada dibalik.
-
 const ColorScheme skemaTerang = ColorScheme(
   brightness: Brightness.light,
   primary: Color(0xFF186B53),

@@ -24,7 +24,6 @@ void main() {
   List<int> idTampil() => sukses().tasks.map((task) => task.id).toList();
 
   test('sebelum data tiba, kondisinya Loading', () {
-    // Dibuat di sini, bukan di setUp, supaya data palsu belum sempat tiba.
     final viewModelBaru = TaskViewModel(repository);
     addTearDown(viewModelBaru.dispose);
 

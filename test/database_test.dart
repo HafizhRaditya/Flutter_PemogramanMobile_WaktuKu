@@ -11,8 +11,6 @@ import 'package:waktuku_flutter/data/task_dao.dart';
 import 'package:waktuku_flutter/data/waktuku_database.dart';
 import 'package:waktuku_flutter/model/task.dart';
 
-// Test ini memakai SQLite SUNGGUHAN di laptop (bukan versi palsu), karena yang
-// diperiksa adalah perilaku database: foreign key, transaksi, dan urutan.
 void main() {
   late Directory folder;
   late String lokasi;

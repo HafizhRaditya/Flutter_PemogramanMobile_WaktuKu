@@ -7,7 +7,6 @@ import 'package:flutter/foundation.dart';
 import '../../data/task_repository.dart';
 import '../../model/task.dart';
 
-/// Pilihan penyaringan daftar tugas di Beranda.
 enum TaskFilter {
   all('Semua'),
   active('Belum selesai'),
@@ -24,11 +23,6 @@ enum TaskFilter {
   };
 }
 
-/// Kondisi layar Beranda: Loading, Success, atau Error.
-///
-/// `sealed` (sama seperti sealed interface di Kotlin) berarti daftar
-/// kemungkinannya tertutup. Saat layar memeriksanya dengan `switch`, compiler
-/// memaksa ketiganya ditangani. Lupa satu, kode tidak bisa dijalankan.
 sealed class HomeUiState {
   const HomeUiState();
 }
@@ -45,12 +39,9 @@ class HomeSuccess extends HomeUiState {
     required this.doneCount,
   });
 
-  /// Daftar yang SUDAH disaring, siap digambar.
   final List<Task> tasks;
   final TaskFilter filter;
 
-  /// Dihitung sebelum disaring, supaya ringkasan "3/10 selesai" tidak berubah
-  /// saat filter diganti.
   final int totalCount;
   final int doneCount;
 }
@@ -61,11 +52,6 @@ class HomeError extends HomeUiState {
   final String message;
 }
 
-/// State dan logika layar Beranda.
-///
-/// `ChangeNotifier` + `notifyListeners()` menggantikan `StateFlow` di Kotlin:
-/// setiap kali state berubah, widget yang memakai `context.watch` digambar
-/// ulang. Layar hanya membaca [uiState] dan memanggil fungsi di kelas ini.
 class TaskViewModel extends ChangeNotifier {
   TaskViewModel(this._taskRepository, {this._nowMillis = _jamSistem}) {
     _langganan = _taskRepository.observeTasks().listen(
@@ -89,28 +75,19 @@ class TaskViewModel extends ChangeNotifier {
   final int Function() _nowMillis;
   late final StreamSubscription<List<Task>> _langganan;
 
-  /// null berarti database belum pernah berhasil dibaca.
   List<Task>? _semuaTugas;
   TaskFilter _filter = TaskFilter.all;
 
-  /// Tugas yang "menunggu dihapus": hilang dari layar, tetapi masih ada di
-  /// database selama Snackbar "Urungkan" tampil. Dipakai Set karena pengguna
-  /// bisa menghapus beberapa tugas berturut-turut.
   final Set<int> _menungguDihapus = {};
 
   HomeUiState _uiState = const HomeLoading();
 
   HomeUiState get uiState => _uiState;
 
-  /// Menggabungkan data database, filter, dan tugas yang menunggu dihapus
-  /// menjadi satu state. Perannya sama dengan `combine` di Kotlin, dan
-  /// dipanggil setiap kali salah satu dari ketiganya berubah.
   void _susunState() {
     final semua = _semuaTugas;
     if (semua == null) return;
 
-    // Disingkirkan paling awal, supaya daftar, ringkasan, dan tampilan kosong
-    // sepakat bahwa tugas itu sudah tidak ada.
     final terlihat = semua
         .where((task) => !_menungguDihapus.contains(task.id))
         .toList();
@@ -129,8 +106,6 @@ class TaskViewModel extends ChangeNotifier {
     _susunState();
   }
 
-  /// Validasi ditaruh di sini, bukan di layar, supaya aturannya berlaku dari
-  /// mana pun fungsi ini dipanggil.
   Future<void> addTask({
     required String title,
     TaskPriority priority = TaskPriority.medium,
@@ -147,15 +122,6 @@ class TaskViewModel extends ChangeNotifier {
     return _taskRepository.setDone(task.id, isDone: !task.isDone);
   }
 
-  // MENGHAPUS DENGAN "URUNGKAN" dibagi tiga langkah:
-  //   1. markForDeletion -> tugas disembunyikan dari layar
-  //   2. undoDeletion    -> "Urungkan" ditekan, tugas muncul lagi
-  //   3. deleteTask      -> Snackbar hilang, tugas BARU dihapus dari database
-  //
-  // Kenapa tidak langsung dihapus lalu dimasukkan ulang saat diurungkan?
-  // Karena ON DELETE CASCADE ikut menghapus riwayat sesinya, dan riwayat itu
-  // tidak kembali walaupun tugasnya dimasukkan ulang.
-
   void markForDeletion(Task task) {
     _menungguDihapus.add(task.id);
     _susunState();
@@ -166,8 +132,6 @@ class TaskViewModel extends ChangeNotifier {
     _susunState();
   }
 
-  /// Penanda baru dilepas saat data terbaru dari database sudah tidak memuat
-  /// tugas ini. Kalau dilepas lebih cepat, tugas sempat muncul lagi sekejap.
   Future<void> deleteTask(Task task) async {
     await _taskRepository.deleteTask(task.id);
     _semuaTugas = _semuaTugas?.where((t) => t.id != task.id).toList();

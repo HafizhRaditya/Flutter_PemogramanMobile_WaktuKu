@@ -6,11 +6,6 @@ import 'package:provider/provider.dart';
 import '../components/pesan_tengah.dart';
 import '../viewmodel/pomodoro_view_model.dart';
 
-/// Layar Fokus: hitung mundur Pomodoro untuk satu tugas.
-///
-/// Layar ini hanya menampilkan state dan meneruskan tombol. Seluruh hitungan
-/// waktu ada di PomodoroViewModel, yang dibuat sekali untuk seluruh aplikasi,
-/// jadi timer tidak hilang saat layar ini ditinggalkan.
 class TimerScreen extends StatelessWidget {
   const TimerScreen({super.key});
 
@@ -30,7 +25,6 @@ class TimerScreen extends StatelessWidget {
                   'ingin kamu kerjakan. Setiap sesi fokus di WaktuKu selalu '
                   'melekat pada satu tugas.',
             )
-          // Bisa digulir supaya tidak terpotong saat HP dimiringkan.
           : Center(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(24),
@@ -98,15 +92,12 @@ class _LingkaranTimer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
-    // Warna membedakan fase sekilas pandang: fokus memakai warna utama,
-    // istirahat memakai warna aksen.
     final warnaFase = uiState.phase.istirahat
         ? tema.colorScheme.tertiary
         : tema.colorScheme.primary;
 
     return SizedBox.square(
       dimension: 260,
-      // Stack menumpuk teks di atas lingkaran, setara Box di Compose.
       child: Stack(
         fit: StackFit.expand,
         children: [
@@ -119,7 +110,6 @@ class _LingkaranTimer extends StatelessWidget {
           ),
           Padding(
             padding: const EdgeInsets.all(32),
-            // Teks mengecil bila tidak muat, misalnya saat huruf HP diperbesar.
             child: FittedBox(
               fit: BoxFit.scaleDown,
               child: Column(
@@ -134,8 +124,6 @@ class _LingkaranTimer extends StatelessWidget {
                   ),
                   Text(uiState.timeLabel, style: tema.textTheme.displayMedium),
                   Text(
-                    // Saat istirahat panjang keempat sesi sudah selesai, jadi
-                    // angkanya dibatasi supaya tidak tertulis "sesi 5 dari 4".
                     'sesi ${(uiState.completedFocusInCycle + 1).clamp(1, PomodoroViewModel.sesiPerSiklus)} '
                     'dari ${PomodoroViewModel.sesiPerSiklus}',
                     style: tema.textTheme.bodyMedium?.copyWith(
@@ -152,7 +140,6 @@ class _LingkaranTimer extends StatelessWidget {
   }
 }
 
-/// Titik-titik penanda sesi yang sudah selesai, beserta keterangannya.
 class _PenandaSiklus extends StatelessWidget {
   const _PenandaSiklus(this.sesiSelesai);
 
@@ -194,7 +181,6 @@ class _PenandaSiklus extends StatelessWidget {
   }
 }
 
-/// Tombolnya menyesuaikan keadaan timer: belum mulai, berjalan, atau dijeda.
 class _TombolTimer extends StatelessWidget {
   const _TombolTimer({required this.uiState, required this.viewModel});
 

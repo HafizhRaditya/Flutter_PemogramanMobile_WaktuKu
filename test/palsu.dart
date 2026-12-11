@@ -7,9 +7,6 @@ import 'package:waktuku_flutter/data/task_repository.dart';
 import 'package:waktuku_flutter/model/pomodoro_session.dart';
 import 'package:waktuku_flutter/model/task.dart';
 
-// Versi palsu dari repository: datanya cukup di memori, tanpa database. Ini
-// bisa dibuat karena kedua repository berupa interface.
-
 Task buatTugas({
   int id = 1,
   String title = 'Belajar UTS',
@@ -38,7 +35,6 @@ class FakeTaskRepository implements TaskRepository {
 
   List<Task> tasks;
 
-  /// Bila true, membaca data selalu gagal, meniru database yang rusak.
   bool rusak = false;
 
   final List<Task> disimpan = [];

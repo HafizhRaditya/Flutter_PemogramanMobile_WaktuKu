@@ -1,9 +1,9 @@
-// PENANGGUNG JAWAB: Muhammad Abu Umar (Model & database Hive)
+// PENANGGUNG JAWAB: Muhammad Abu Umar (Model & database SQLite)
 
 import '../model/pomodoro_session.dart';
 import 'waktuku_database.dart';
 
-/// Kumpulan perintah untuk kotak `pomodoro_sessions`.
+/// Kumpulan perintah SQL untuk tabel `pomodoro_sessions`.
 class PomodoroDao {
   const PomodoroDao(this._database);
 
@@ -11,32 +11,35 @@ class PomodoroDao {
 
   /// Riwayat sesi sebuah tugas, terbaru di atas.
   Stream<List<PomodoroSession>> observeSessionsForTask(int taskId) {
-    return _database.amati(_database.sessions, () {
-      return _database.sessions.values
-          .where((sesi) => sesi.taskId == taskId)
-          .toList()
-        ..sort((a, b) => b.startedAt.compareTo(a.startedAt));
+    return _database.amati(() async {
+      final db = await _database.database;
+      final baris = await db.query(
+        'pomodoro_sessions',
+        where: 'task_id = ?',
+        whereArgs: [taskId],
+        orderBy: 'started_at DESC',
+      );
+      return baris.map(PomodoroSession.fromMap).toList();
     });
   }
 
   /// Menyimpan satu sesi. Bila sesinya selesai penuh, progres tugas ikut naik.
+  ///
+  /// `transaction` memastikan kedua perintah berhasil bersama atau batal
+  /// bersama. Tanpa itu, aplikasi yang mati tepat di antara keduanya
+  /// meninggalkan data timpang: sesi tercatat, tetapi progres tidak bertambah.
   Future<void> insert(PomodoroSession session) async {
-    final task = _database.tasks.get(session.taskId);
-    // Pengganti foreign key: sesi untuk tugas yang tidak ada ditolak, supaya
-    // tidak ada sesi tanpa pemilik.
-    if (task == null) {
-      throw StateError('Tugas ${session.taskId} tidak ditemukan');
-    }
-
-    // Hive tidak punya transaksi antar-kotak seperti SQL. Sesi disimpan dulu,
-    // baru progres tugas dinaikkan. Keduanya hanya penulisan kecil, jadi
-    // jaraknya sangat singkat.
-    await _database.sessions.add(session);
-    if (session.isCompleted) {
-      await _database.tasks.put(
-        task.id,
-        task.copyWith(completedPomodoros: task.completedPomodoros + 1),
-      );
-    }
+    final db = await _database.database;
+    await db.transaction((transaksi) async {
+      await transaksi.insert('pomodoro_sessions', session.toMap());
+      if (session.isCompleted) {
+        await transaksi.rawUpdate(
+          'UPDATE tasks SET completed_pomodoros = completed_pomodoros + 1 '
+          'WHERE id = ?',
+          [session.taskId],
+        );
+      }
+    });
+    _database.beriTahuPerubahan();
   }
 }

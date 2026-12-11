@@ -1,4 +1,4 @@
-// PENANGGUNG JAWAB: Muhammad Abu Umar (Model & database Hive)
+// PENANGGUNG JAWAB: Muhammad Abu Umar (Model & database SQLite)
 
 import 'pomodoro_dao.dart';
 import 'pomodoro_repository.dart';
@@ -16,9 +16,10 @@ class AppContainer {
     required this.pomodoroRepository,
   });
 
-  /// Container untuk aplikasi sungguhan. Kedua DAO memakai database yang
-  /// sama, karena menghapus tugas juga harus menghapus sesinya.
-  factory AppContainer.luring(WaktuKuDatabase database) {
+  /// Container untuk aplikasi sungguhan. Kedua DAO memakai SATU database yang
+  /// sama, supaya perubahan dari salah satunya terlihat oleh yang lain.
+  factory AppContainer.luring() {
+    final database = WaktuKuDatabase();
     return AppContainer(
       taskRepository: OfflineTaskRepository(TaskDao(database)),
       pomodoroRepository: OfflinePomodoroRepository(PomodoroDao(database)),

@@ -1,4 +1,4 @@
-// PENANGGUNG JAWAB: Muhammad Abu Umar (Model & database Hive)
+// PENANGGUNG JAWAB: Muhammad Abu Umar (Model & database SQLite)
 
 import '../model/pomodoro_session.dart';
 import 'pomodoro_dao.dart';

@@ -1,4 +1,4 @@
-// PENANGGUNG JAWAB: Muhammad Abu Umar (Model & database Hive)
+// PENANGGUNG JAWAB: Muhammad Abu Umar (Model & database SQLite)
 
 /// Tingkat prioritas tugas.
 ///
@@ -15,14 +15,15 @@ enum TaskPriority {
 
   /// Mengubah teks dari database kembali menjadi enum.
   ///
-  /// Yang disimpan ke Hive adalah namanya ("high"). Data yang rusak atau tidak
-  /// dikenal jatuh ke nilai aman [medium], bukan membuat aplikasi error.
+  /// SQLite tidak mengenal enum, jadi yang disimpan adalah namanya ("high").
+  /// Data yang rusak atau tidak dikenal jatuh ke nilai aman [medium], bukan
+  /// membuat aplikasi error.
   static TaskPriority dariNama(String nama) {
     return values.asNameMap()[nama] ?? medium;
   }
 }
 
-/// Satu tugas, disimpan di kotak (box) Hive bernama `tasks`.
+/// Satu baris di tabel `tasks`.
 ///
 /// Semua properti `final`. Untuk mengubah data dibuat salinan baru lewat
 /// [copyWith], sehingga tidak ada bagian lain yang diam-diam ikut mengubah
@@ -40,16 +41,15 @@ class Task {
     required this.createdAt,
   });
 
-  /// Penanda tugas yang belum pernah disimpan. Nomor aslinya diberikan Hive.
+  /// Penanda tugas yang belum pernah disimpan. Id aslinya dibuat SQLite.
   static const int idBaru = 0;
 
-  /// Sama dengan kunci (key) tugas ini di kotak Hive.
   final int id;
   final String title;
   final String notes;
 
-  /// Tenggat sebagai epoch millis (angka), bukan teks, karena angka mudah
-  /// dibandingkan saat mengurutkan. Null berarti tanpa tenggat.
+  /// Tenggat sebagai epoch millis (angka), bukan teks, karena hanya angka yang
+  /// bisa diurutkan dengan benar oleh SQL. Null berarti tanpa tenggat.
   final int? dueAt;
 
   final TaskPriority priority;
@@ -59,7 +59,7 @@ class Task {
   final int estimatedPomodoros;
 
   /// Sesi fokus yang sudah selesai penuh. Disimpan di sini, bukan dihitung
-  /// dari kotak sesi setiap kali kartu digambar, karena kartu sering digambar
+  /// dengan COUNT(*) setiap kali kartu digambar, karena kartu sering digambar
   /// ulang saat daftar digulir.
   final int completedPomodoros;
 
@@ -77,7 +77,6 @@ class Task {
   /// arti sendiri: "hapus tenggat". Kalau parameternya `int?` biasa, "tidak
   /// diubah" dan "dihapus" sama-sama null dan tidak bisa dibedakan.
   Task copyWith({
-    int? id,
     String? title,
     String? notes,
     int? Function()? dueAt,
@@ -87,7 +86,7 @@ class Task {
     int? completedPomodoros,
   }) {
     return Task(
-      id: id ?? this.id,
+      id: id,
       title: title ?? this.title,
       notes: notes ?? this.notes,
       dueAt: dueAt != null ? dueAt() : this.dueAt,
@@ -97,5 +96,36 @@ class Task {
       completedPomodoros: completedPomodoros ?? this.completedPomodoros,
       createdAt: createdAt,
     );
+  }
+
+  /// Baris database -> objek Task. SQLite tidak punya tipe boolean, jadi
+  /// `is_done` disimpan sebagai angka 0 atau 1.
+  factory Task.fromMap(Map<String, Object?> map) {
+    return Task(
+      id: map['id'] as int,
+      title: map['title'] as String,
+      notes: map['notes'] as String,
+      dueAt: map['due_at'] as int?,
+      priority: TaskPriority.dariNama(map['priority'] as String),
+      isDone: map['is_done'] == 1,
+      estimatedPomodoros: map['estimated_pomodoros'] as int,
+      completedPomodoros: map['completed_pomodoros'] as int,
+      createdAt: map['created_at'] as int,
+    );
+  }
+
+  /// Objek Task -> baris database. Id tidak ikut ditulis: saat menambah, id
+  /// dibuat SQLite; saat mengubah, id dipakai di WHERE.
+  Map<String, Object?> toMap() {
+    return {
+      'title': title,
+      'notes': notes,
+      'due_at': dueAt,
+      'priority': priority.name,
+      'is_done': isDone ? 1 : 0,
+      'estimated_pomodoros': estimatedPomodoros,
+      'completed_pomodoros': completedPomodoros,
+      'created_at': createdAt,
+    };
   }
 }

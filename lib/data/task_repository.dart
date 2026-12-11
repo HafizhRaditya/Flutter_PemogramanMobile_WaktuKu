@@ -1,4 +1,4 @@
-// PENANGGUNG JAWAB: Muhammad Abu Umar (Model & database Hive)
+// PENANGGUNG JAWAB: Muhammad Abu Umar (Model & database SQLite)
 
 import '../model/task.dart';
 import 'task_dao.dart';
@@ -6,7 +6,7 @@ import 'task_dao.dart';
 /// Satu-satunya pintu data tugas bagi ViewModel.
 ///
 /// Dibuat `abstract interface class` (setara `interface` di Kotlin) supaya:
-///   1. ViewModel tidak perlu tahu datanya dari Hive, file, atau internet;
+///   1. ViewModel tidak perlu tahu datanya dari SQLite, file, atau internet;
 ///   2. saat pengujian bisa diganti versi palsu tanpa database.
 abstract interface class TaskRepository {
   Stream<List<Task>> observeTasks();
@@ -21,7 +21,7 @@ abstract interface class TaskRepository {
   Future<void> deleteTask(int id);
 }
 
-/// Implementasi luring: semua data tersimpan di Hive pada HP.
+/// Implementasi luring: semua data tersimpan di SQLite pada HP.
 ///
 /// Isinya hanya meneruskan ke DAO, dan itu wajar. Gunanya menjaga batas antar
 /// lapisan, bukan menambah logika.

@@ -80,7 +80,7 @@ Memegang jam masak (timer) dan menjaga pintu: membuka restoran, memasang semua b
 | File | Isi | Analogi |
 |---|---|---|
 | `lib/ui/viewmodel/pomodoro_view_model.dart` | Mesin timer: jam selesai (`_targetEndMillis`), jeda, lanjut, siklus 4 sesi, pencatatan sesi | Wasit pemegang jam masak |
-| `lib/main.dart` | Titik masuk: rakit container, jalankan aplikasi, mode demo | Membuka pintu restoran pagi hari |
+| `lib/main.dart` | Titik masuk: rakit container, lalu jalankan aplikasi | Membuka pintu restoran pagi hari |
 | `lib/ui/waktuku_app.dart` | `MultiProvider` (memasang ViewModel), tema, bahasa Indonesia | Menempatkan kepala dapur & memasang dekorasi |
 | `lib/ui/navigation/main_shell.dart` | Bilah bawah Beranda/Fokus, `IndexedStack`, buka Detail, tombol kembali | Penjaga pintu antar-ruangan |
 
@@ -102,7 +102,7 @@ Aksi pengguna turun lewat pemanggilan fungsi, sedangkan data naik lewat `Stream`
 
 | Flutter (`lib/`) | Kotlin | Isi |
 |---|---|---|
-| `main.dart` | `MainActivity.kt`, `WaktuKuApplication.kt` | Titik masuk dan mode demo |
+| `main.dart` | `MainActivity.kt`, `WaktuKuApplication.kt` | Titik masuk aplikasi |
 | `model/task.dart` | `Task.kt`, `TaskConverters.kt` | Tugas, prioritas, dan konversi ke baris database |
 | `model/pomodoro_session.dart` | `PomodoroSession.kt` | Satu sesi fokus |
 | `data/waktuku_database.dart` | `WaktuKuDatabase.kt` | Membuka database, membuat tabel, dan `amati()` (pengganti `Flow`) |
@@ -148,7 +148,6 @@ Aksi pengguna turun lewat pemanggilan fungsi, sedangkan data naik lewat `Stream`
 | Tugas yang diminta saat sesi lain berjalan | Dicatat di `PomodoroViewModel` (di Kotlin diatur layar lewat `LaunchedEffect`), sehingga bisa diuji |
 | Setelah menyimpan atau menghapus di Detail | Layar menunggu hasil `Future<bool>`, bukan mengamati state `selesai` |
 | Pindah tab saat Snackbar masih tampil | Tugas dihapus setelah waktu Snackbar habis (di Kotlin langsung dihapus) |
-| Mode demo | Lewat perintah `--dart-define`, bukan mengubah konstanta di kode |
 | Migration 1 ke 2 | Tidak ada. Aplikasi ini baru dan langsung memakai struktur versi 2, jadi tidak ada data lama yang perlu dipindahkan |
 | Query rekap statistik dan hapus semua yang selesai | Tidak dibawa, karena di versi Kotlin juga belum dipakai layar mana pun |
 | Id aplikasi | `com.kelompok.waktuku_flutter`, jadi bisa dipasang bersama versi Kotlin. Datanya terpisah |
@@ -162,11 +161,6 @@ flutter pub get
 flutter run
 ```
 
-Mode demo (fokus 5 detik, istirahat pendek 1 detik, istirahat panjang 3 detik):
-
-```bash
-flutter run --dart-define=MODE_DEMO=true
-```
 
 ## Pengujian
 
@@ -175,12 +169,12 @@ flutter analyze
 flutter test
 ```
 
-Ada **53 test**:
+Ada **52 test**:
 
 | Berkas | Jumlah | Yang diuji |
 |---|---|---|
 | `database_test.dart` | 9 | SQLite sungguhan: urutan, pembaruan otomatis, CASCADE, riwayat tetap ada setelah tugas diubah, data tetap ada setelah database dibuka ulang |
-| `pomodoro_view_model_test.dart` | 16 | Ketepatan timer dengan jam palsu, jeda, siklus 4 sesi, pencatatan sesi, ganti dan hapus tugas |
+| `pomodoro_view_model_test.dart` | 15 | Ketepatan timer dengan jam palsu, jeda, siklus 4 sesi, pencatatan sesi, ganti dan hapus tugas |
 | `task_view_model_test.dart` | 8 | Loading / Error, filter, tambah, hapus, dan Urungkan |
 | `task_detail_view_model_test.dart` | 8 | Validasi formulir, simpan, hapus, batas target sesi |
 | `widget_test.dart` | 12 | Alur pengguna di ketiga layar, ditambah pemeriksaan tampilan di HP kecil dengan huruf besar dan saat HP dimiringkan |

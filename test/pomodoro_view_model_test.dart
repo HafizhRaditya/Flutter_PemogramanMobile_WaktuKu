@@ -19,21 +19,18 @@ void main() {
     pomodoroRepository = FakePomodoroRepository();
   });
 
-  PomodoroViewModel buatViewModel({bool demo = false}) {
+  PomodoroViewModel buatViewModel() {
     final vm = PomodoroViewModel(
       taskRepository: taskRepository,
       pomodoroRepository: pomodoroRepository,
       nowMillis: () => jamPalsu,
-      durasiDetik: demo
-          ? PomodoroViewModel.durasiDemo
-          : PomodoroViewModel.durasiNormal,
     );
     addTearDown(vm.dispose);
     return vm;
   }
 
-  Future<PomodoroViewModel> mulaiSesi({bool demo = false}) async {
-    final vm = buatViewModel(demo: demo)..pilihTugas(1);
+  Future<PomodoroViewModel> mulaiSesi() async {
+    final vm = buatViewModel()..pilihTugas(1);
     await pumpEventQueue();
     vm.mulai();
     return vm;
@@ -145,23 +142,6 @@ void main() {
       majukan(vm, menit: 15);
       expect(vm.uiState.phase, PomodoroPhase.focus);
       expect(vm.uiState.completedFocusInCycle, 0);
-    });
-
-    test('mode demo memakai durasi 5, 1, dan 3 detik', () async {
-      final vm = await mulaiSesi(demo: true);
-      expect(vm.uiState.totalSeconds, 5);
-
-      for (var i = 0; i < 3; i++) {
-        majukan(vm, detik: 5);
-        expect(vm.uiState.totalSeconds, 1);
-        majukan(vm, detik: 1);
-        expect(vm.uiState.totalSeconds, 5);
-      }
-
-      majukan(vm, detik: 5);
-      expect(vm.uiState.phase, PomodoroPhase.longBreak);
-      expect(vm.uiState.totalSeconds, 3);
-      expect(pomodoroRepository.selesai.first.durationMinutes, 1);
     });
   });
 

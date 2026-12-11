@@ -9,21 +9,15 @@ import '../../data/task_repository.dart';
 import '../../model/task.dart';
 
 enum PomodoroPhase {
-  idle('Siap', menit: 0, detikDemo: 0),
-  focus('Fokus', menit: 25, detikDemo: 5),
-  shortBreak('Istirahat pendek', menit: 5, detikDemo: 1),
-  longBreak('Istirahat panjang', menit: 15, detikDemo: 3);
+  idle('Siap', menit: 0),
+  focus('Fokus', menit: 25),
+  shortBreak('Istirahat pendek', menit: 5),
+  longBreak('Istirahat panjang', menit: 15);
 
-  const PomodoroPhase(
-    this.label, {
-    required this.menit,
-    required this.detikDemo,
-  });
+  const PomodoroPhase(this.label, {required this.menit});
 
   final String label;
   final int menit;
-
-  final int detikDemo;
 
   bool get istirahat => this == shortBreak || this == longBreak;
 }
@@ -93,7 +87,6 @@ class PomodoroViewModel extends ChangeNotifier {
     required this._taskRepository,
     required this._pomodoroRepository,
     this._nowMillis = _jamSistem,
-    this._durasiDetik = durasiNormal,
   });
 
   static const int sesiPerSiklus = 4;
@@ -102,14 +95,9 @@ class PomodoroViewModel extends ChangeNotifier {
 
   static int _jamSistem() => DateTime.now().millisecondsSinceEpoch;
 
-  static int durasiNormal(PomodoroPhase phase) => phase.menit * 60;
-
-  static int durasiDemo(PomodoroPhase phase) => phase.detikDemo;
-
   final TaskRepository _taskRepository;
   final PomodoroRepository _pomodoroRepository;
   final int Function() _nowMillis;
-  final int Function(PomodoroPhase) _durasiDetik;
 
   TimerUiState _uiState = const TimerUiState();
 
@@ -243,7 +231,7 @@ class PomodoroViewModel extends ChangeNotifier {
   }
 
   void _mulaiFase(PomodoroPhase phase) {
-    final totalDetik = _durasiDetik(phase);
+    final totalDetik = phase.menit * 60;
     final sekarang = _nowMillis();
 
     _targetEndMillis = sekarang + totalDetik * 1000;
@@ -269,7 +257,7 @@ class PomodoroViewModel extends ChangeNotifier {
           _pomodoroRepository.recordCompletedSession(
             taskId: _uiState.taskId,
             startedAt: _sessionStartMillis,
-            durationMinutes: (_durasiDetik(PomodoroPhase.focus) / 60).ceil(),
+            durationMinutes: PomodoroPhase.focus.menit,
           ),
         );
         final sesiSelesai = _uiState.completedFocusInCycle + 1;

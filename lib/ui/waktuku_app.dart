@@ -11,11 +11,9 @@ import 'viewmodel/pomodoro_view_model.dart';
 import 'viewmodel/task_view_model.dart';
 
 class WaktuKuApp extends StatelessWidget {
-  const WaktuKuApp({super.key, required this.container, this.modeDemo = false});
+  const WaktuKuApp({super.key, required this.container});
 
   final AppContainer container;
-
-  final bool modeDemo;
 
   @override
   Widget build(BuildContext context) {
@@ -29,9 +27,6 @@ class WaktuKuApp extends StatelessWidget {
           create: (_) => PomodoroViewModel(
             taskRepository: container.taskRepository,
             pomodoroRepository: container.pomodoroRepository,
-            durasiDetik: modeDemo
-                ? PomodoroViewModel.durasiDemo
-                : PomodoroViewModel.durasiNormal,
           ),
         ),
       ],
